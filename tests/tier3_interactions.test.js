@@ -72,7 +72,7 @@ async function runTier3Tests(reporter) {
     const env = createBrowserEnvironment();
     env.navigate('character/stoyak-belinsky');
     const viewport = env.document.getElementById('contentViewport');
-    assert.includes(viewport.textContent, 'Стояк Белинский', 'Article header must match selected character');
+    assert.includes(viewport.textContent, 'Стояк Белинского', 'Article header must match selected character');
   } catch (e) {
     if (e.name !== 'AssertionError') throw e;
   }
@@ -82,7 +82,7 @@ async function runTier3Tests(reporter) {
   try {
     const env = createBrowserEnvironment();
     env.navigate('character/stoyak-belinsky');
-    assert.includes(env.document.title, 'Стояк Белинский', 'Document title must reflect navigated entity');
+    assert.includes(env.document.title, 'Стояк Белинского', 'Document title must reflect navigated entity');
   } catch (e) {
     if (e.name !== 'AssertionError') throw e;
   }

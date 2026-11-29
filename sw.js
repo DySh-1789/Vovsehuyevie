@@ -21,7 +21,9 @@ const PRECACHE_PATHS = [
   'assets/gey-himbiovech-thumb.webp',
   'assets/gey-himbiovech.webp',
   'assets/jesse-thumb.webp',
-  'assets/jesse.webp'
+  'assets/jesse.webp',
+  'assets/stoyak-thumb.webp',
+  'assets/stoyak.webp'
 ];
 
 self.addEventListener('install', (event) => {

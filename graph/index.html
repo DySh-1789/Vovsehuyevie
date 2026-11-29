@@ -149,7 +149,7 @@
         <div class="graph-canvas-wrap">
           <svg id="relationshipGraphSvg" class="graph-svg" viewbox="0 0 820 500" role="img" aria-label="Схема связей персонажей сериала Во Все Хуёвые">
             <defs>
-              <clippath id="graphClip_valentin-belinsky"><circle cx="410" cy="250" r="27"></circle></clippath><clippath id="graphClip_jesse-pinkman"><circle cx="410" cy="80" r="21"></circle></clippath><clippath id="graphClip_gey-himbiovech"><circle cx="181" cy="335" r="21"></circle></clippath><clippath id="graphClip_gusev-ferangiy"><circle cx="181" cy="165" r="21"></circle></clippath>
+              <clippath id="graphClip_valentin-belinsky"><circle cx="410" cy="250" r="27"></circle></clippath><clippath id="graphClip_jesse-pinkman"><circle cx="410" cy="80" r="21"></circle></clippath><clippath id="graphClip_stoyak-belinsky"><circle cx="639" cy="165" r="21"></circle></clippath><clippath id="graphClip_gey-himbiovech"><circle cx="181" cy="335" r="21"></circle></clippath><clippath id="graphClip_gusev-ferangiy"><circle cx="181" cy="165" r="21"></circle></clippath>
             </defs>
             <g class="graph-edges-layer">
               <line class="graph-edge active" data-from="valentin-belinsky" data-to="skyler-belinskaya" x1="410" y1="250" x2="639" y2="335"><line class="graph-edge active" data-from="valentin-belinsky" data-to="stoyak-belinsky" x1="410" y1="250" x2="639" y2="165"><line class="graph-edge active" data-from="valentin-belinsky" data-to="jesse-pinkman" x1="410" y1="250" x2="410" y2="80"><line class="graph-edge active" data-from="valentin-belinsky" data-to="sosik-goodman" x1="410" y1="250" x2="410" y2="420"><line class="graph-edge dimmed" data-from="jesse-pinkman" data-to="sosik-goodman" x1="410" y1="80" x2="410" y2="420"><line class="graph-edge dimmed" data-from="jesse-pinkman" data-to="gey-himbiovech" x1="410" y1="80" x2="181" y2="335"><line class="graph-edge dimmed" data-from="stoyak-belinsky" data-to="skyler-belinskaya" x1="639" y1="165" x2="639" y2="335"><line class="graph-edge dimmed" data-from="stoyak-belinsky" data-to="gey-himbiovech" x1="639" y1="165" x2="181" y2="335"><line class="graph-edge dimmed" data-from="gey-himbiovech" data-to="gusev-ferangiy" x1="181" y1="335" x2="181" y2="165"><line class="graph-edge active" data-from="gey-himbiovech" data-to="valentin-belinsky" x1="181" y1="335" x2="410" y2="250"><line class="graph-edge active" data-from="gusev-ferangiy" data-to="valentin-belinsky" x1="181" y1="165" x2="410" y2="250"><line class="graph-edge dimmed" data-from="gusev-ferangiy" data-to="stoyak-belinsky" x1="181" y1="165" x2="639" y2="165">
@@ -170,12 +170,12 @@
                   <text class="graph-node-sublabel" x="410" y="135">Жив</text>
                 </image></circle></g>
               
-                <g class="graph-node" data-node-id="stoyak-belinsky" data-faction-id="obn-podzalupinsk" role="button" tabindex="0" aria-label="Выбрать персонажа: Стояк Белинский">
+                <g class="graph-node" data-node-id="stoyak-belinsky" data-faction-id="obn-podzalupinsk" role="button" tabindex="0" aria-label="Выбрать персонажа: Стояк Белинского">
                   <circle class="graph-node-circle" cx="639" cy="165" r="24" fill="var(--bg-secondary)" stroke="#3b82f6" stroke-width="3">
-                  <text x="639" y="171" text-anchor="middle" font-size="20" pointer-events="none">🕵️‍♂️</text>
-                  <text class="graph-node-label" x="639" y="207">Стояк Белинский</text>
+                  <image href="../assets/stoyak-thumb.webp" x="618" y="144" width="42" height="42" preserveaspectratio="xMidYMid slice" clip-path="url(#graphClip_stoyak-belinsky)" pointer-events="none">
+                  <text class="graph-node-label" x="639" y="207">Стояк Белинского</text>
                   <text class="graph-node-sublabel" x="639" y="220">Мёртв</text>
-                </circle></g>
+                </image></circle></g>
               
                 <g class="graph-node" data-node-id="skyler-belinskaya" data-faction-id="huizenberg-empire" role="button" tabindex="0" aria-label="Выбрать персонажа: Скулер Белинская">
                   <circle class="graph-node-circle" cx="639" cy="335" r="24" fill="var(--bg-secondary)" stroke="#10b981" stroke-width="3">
@@ -223,7 +223,7 @@
         <p style="font-size: 13px; color: var(--text-secondary);">Валентин «Белый» Белинский Агафонович — бывший учитель полового воспитания младших классов и подменяющий учителей химии из Подзалупинска. Переродился в легендарного варщика мефедрона под именем Хуйзенберг и закончил свою жизнь отшельником.</p>
         <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 14px; color: var(--text-muted);">Связи (4)</h3>
         <ul class="graph-detail-list">
-          <li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="skyler-belinskaya">Скулер Белинская</button></strong><div class="rel-type">Жена («Дорогой»)</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="stoyak-belinsky">Стояк Белинский</button></strong><div class="rel-type">Свояк (от Стояка) / Преследователь из ОБН</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="jesse-pinkman">Жесси різівый пірень</button></strong><div class="rel-type">Напарник по варке / Ученик</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="sosik-goodman">Сосик Гудман</button></strong><div class="rel-type">Адвокат</div></li>
+          <li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="skyler-belinskaya">Скулер Белинская</button></strong><div class="rel-type">Жена («Дорогой»)</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="stoyak-belinsky">Стояк Белинского</button></strong><div class="rel-type">Свояк (от Стояка) / Преследователь из ОБН</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="jesse-pinkman">Жесси різівый пірень</button></strong><div class="rel-type">Напарник по варке / Ученик</div></li><li class="graph-detail-rel"><strong><button type="button" class="mw-editsection-btn" data-select-node="sosik-goodman">Сосик Гудман</button></strong><div class="rel-type">Адвокат</div></li>
         </ul>
         <a href="../character/valentin-belinsky/" class="btn btn-primary" style="width: 100%;">Открыть досье →</a>
       </aside>

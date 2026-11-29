@@ -75,7 +75,7 @@ function getScrollBehavior() {
 
 function getLocalPortraitSlug(avatar) {
   if (!avatar) return null;
-  const match = String(avatar).match(/^assets\/(valentin|gusev|gey-himbiovech|jesse)\.jpg$/i);
+  const match = String(avatar).match(/^assets\/(valentin|gusev|gey-himbiovech|jesse|stoyak)\.jpg$/i);
   return match ? match[1] : null;
 }
 
@@ -264,6 +264,7 @@ const WIKI_ENTITIES = [
   { pattern: /Наркоимпери(?:я|и|ю|ей)\s+Гусева\s+Ферангия/, route: 'faction/gusev-empire', id: 'gusev-empire' },
   { pattern: /Хуйзенберг(?:а|у|ом|е)?/, route: 'character/valentin-belinsky', id: 'valentin-belinsky' },
   { pattern: /Валентин(?:а|у|ом|е)?(?![а-яёА-ЯЁ])/, route: 'character/valentin-belinsky', id: 'valentin-belinsky' },
+  { pattern: /Стояк(?:а|у|ом|е)?\s+Стоякович(?:а|у|ем|е)?\s+Белинск(?:ий|ого|ому|им|ом)/, route: 'character/stoyak-belinsky', id: 'stoyak-belinsky' },
   { pattern: /Стояк(?:а|у|ом|е)?\s+Геннадьевич(?:а)?\s+Шрейдеров(?:а)?/, route: 'character/stoyak-belinsky', id: 'stoyak-belinsky' },
   { pattern: /Стояк(?:а|у|ом|е)?\s+Белинск(?:ий|ого|ому|им|ом)/, route: 'character/stoyak-belinsky', id: 'stoyak-belinsky' },
   { pattern: /(?:агент(?:а|у|ом)?\s+)?Стояк(?:а|у|ом|е)?(?![а-яёА-ЯЁ])/, route: 'character/stoyak-belinsky', id: 'stoyak-belinsky' },
@@ -1864,6 +1865,16 @@ function renderCharacterArticle(container, charId) {
             <div class="infobox-row">
               <div class="infobox-label">Ориентация</div>
               <div class="infobox-value">${escapeHtml(char.orientation)}</div>
+            </div>
+          ` : ''}
+          ${char.relativesList && char.relativesList.length > 0 ? `
+            <div class="infobox-row">
+              <div class="infobox-label">Родственники</div>
+              <div class="infobox-value">
+                <ul class="infobox-list">
+                  ${char.relativesList.map(r => `<li>${renderWikiProse(r, char.id)}</li>`).join('')}
+                </ul>
+              </div>
             </div>
           ` : ''}
           ${char.residence ? `

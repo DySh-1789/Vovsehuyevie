@@ -30,7 +30,8 @@ const OG_IMAGE_DIMENSIONS = {
   'assets/valentin.jpg': { width: 1024, height: 649 },
   'assets/gusev.jpg': { width: 1024, height: 692 },
   'assets/gey-himbiovech.jpg': { width: 1024, height: 601 },
-  'assets/jesse.jpg': { width: 953, height: 1024 }
+  'assets/jesse.jpg': { width: 953, height: 1024 },
+  'assets/stoyak.jpg': { width: 1024, height: 577 }
 };
 
 const FAVICON_SVG_DATA = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚗️</text></svg>";
