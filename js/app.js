@@ -40,6 +40,17 @@ const safeStorage = {
       }
     } catch (e) {}
   },
+  syncFromStorage(key, newValue) {
+    if (!key) {
+      this._memory.clear();
+      return;
+    }
+    if (newValue === null || newValue === undefined) {
+      this._memory.set(key, null);
+    } else {
+      this._memory.set(key, String(newValue));
+    }
+  },
   clear() {
     this._memory.clear();
     try {
@@ -49,6 +60,35 @@ const safeStorage = {
     } catch (e) {}
   }
 };
+
+function prefersReducedMotion() {
+  try {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) {
+    return false;
+  }
+}
+
+function getScrollBehavior() {
+  return prefersReducedMotion() ? 'auto' : 'smooth';
+}
+
+function getLocalPortraitSlug(avatar) {
+  if (!avatar) return null;
+  const match = String(avatar).match(/^assets\/(valentin|gusev|gey-himbiovech|jesse)\.jpg$/i);
+  return match ? match[1] : null;
+}
+
+function normalizeStatusCategory(status) {
+  const s = String(status || '').trim().toLowerCase();
+  if (!s) return 'unknown';
+  if (s.includes('мертв') || s.includes('мёртв') || s.includes('погиб') || s.includes('убит')) return 'dead';
+  if (s.includes('жив')) return 'alive';
+  if (s.includes('срок') || s.includes('колони') || s.includes('тюрьм') || s.includes('арест') || s.includes('заключ')) return 'prison';
+  if (s.includes('розыск')) return 'wanted';
+  if (s.includes('пропал')) return 'missing';
+  return 'unknown';
+}
 
 // Контекст маршрутизации (поддержка GitHub Pages /Vovsehuyevie/, корня localhost / и локального file://)
 const ROUTING = {
@@ -153,7 +193,7 @@ function navigateTo(target, { replace = false } = {}) {
     }
     const secEl = document.getElementById(secId);
     if (secEl && typeof secEl.scrollIntoView === 'function') {
-      secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      secEl.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
     }
     return;
   }
@@ -247,7 +287,7 @@ const WIKI_ENTITIES = [
   { pattern: /(?:Джесси|Жесси)(?![а-яёА-ЯЁa-zA-ZіІ])/, route: 'character/jesse-pinkman', id: 'jesse-pinkman' },
   { pattern: /ОБН\s+Подзалупинска/, route: 'faction/obn-podzalupinsk', id: 'obn-podzalupinsk' },
   { pattern: /ОБН(?![а-яёА-ЯЁ])/, route: 'faction/obn-podzalupinsk', id: 'obn-podzalupinsk' },
-  { pattern: /«Пилот\s+Мефедрона»|«Пилот\s+мефедрона»/, route: 'episode/pilot-mefedrona', id: 'pilot-mefedrona' },
+  { pattern: /«Пилот\s+Мефедрона»/, route: 'episode/pilot-mefedrona', id: 'pilot-mefedrona' },
   { pattern: /«Попандос\s+Хуендос»/, route: 'episode/popandos-huendos', id: 'popandos-huendos' },
   { pattern: /«Лучше\s+нюхайте\s+соль»/, route: 'episode/luchshe-nyuhayte-sol', id: 'luchshe-nyuhayte-sol' },
   { pattern: /«Полная\s+и\s+жирная\s+мера»/, route: 'episode/polnaya-i-zhirnaya-mera', id: 'polnaya-i-zhirnaya-mera' },
@@ -269,7 +309,6 @@ const STATE = {
   searchQuery: '',
   searchFilter: 'all',
   selectedSearchIndex: -1,
-  lastFocusedElement: null,
   hasHydratedRoute: false
 };
 
@@ -350,10 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function initData() {
   STATE.data = DEFAULT_WIKI_DATA;
-  updateStats();
-}
-
-function saveData() {
   updateStats();
 }
 
@@ -447,9 +482,10 @@ function initTheme() {
     }
   } catch (e) {}
 
-  // Синхронизация переопределения темы между вкладками
+  // Синхронизация переопределения темы между вкладками (со сбросом кэша safeStorage)
   window.addEventListener('storage', (e) => {
-    if (e && e.key === 'wiki_theme') {
+    if (!e || e.key === null || e.key === 'wiki_theme') {
+      safeStorage.syncFromStorage(e ? e.key : null, e ? e.newValue : null);
       STATE.theme = getInitialTheme();
       applyTheme();
     }
@@ -466,6 +502,13 @@ function updateThemeIcon() {
 /* ==========================================================================
    НАВИГАЦИЯ И МАРШРУТИЗАЦИЯ БЕЗ #
    ========================================================================== */
+
+function prepareHeroPortraitTransition(cardEl, targetRoute) {
+  if (!cardEl || !String(targetRoute || '').startsWith('character/')) return;
+  document.querySelectorAll('.vt-hero-portrait').forEach(el => el.classList.remove('vt-hero-portrait'));
+  const avatarEl = cardEl.querySelector('.card-avatar');
+  if (avatarEl) avatarEl.classList.add('vt-hero-portrait');
+}
 
 function initNavigation() {
   const logoBtn = document.getElementById('homeLogoBtn');
@@ -511,14 +554,10 @@ function initNavigation() {
     }
 
     const card = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-card-link]') : null;
-    if (card && (!e.target.closest || !e.target.closest('button, a'))) {
+    if (card && (!e.target.closest || !e.target.closest('button, a, [popover]'))) {
       e.preventDefault();
       const targetRoute = card.getAttribute('data-card-link') || '';
-      if (targetRoute.startsWith('character/')) {
-        document.querySelectorAll('.vt-hero-portrait').forEach(el => el.classList.remove('vt-hero-portrait'));
-        const avatarEl = card.querySelector('.card-avatar');
-        if (avatarEl) avatarEl.classList.add('vt-hero-portrait');
-      }
+      prepareHeroPortraitTransition(card, targetRoute);
       navigateTo(targetRoute);
     }
   });
@@ -578,7 +617,7 @@ function handleAnchorNavigation(e, link) {
     if (vp) {
       vp.focus();
       if (typeof vp.scrollIntoView === 'function') {
-        vp.scrollIntoView({ behavior: 'smooth' });
+        vp.scrollIntoView({ behavior: getScrollBehavior() });
       }
     }
     return;
@@ -608,6 +647,11 @@ function handleAnchorNavigation(e, link) {
     }
   }
 
+  const parentCard = typeof link.closest === 'function' ? link.closest('[data-card-link]') : null;
+  if (parentCard) {
+    prepareHeroPortraitTransition(parentCard, parentCard.getAttribute('data-card-link'));
+  }
+
   e.preventDefault();
   resolveAndNavigateHref(href);
 }
@@ -617,7 +661,7 @@ function scrollToArticleSection(secId) {
   const targetEl = document.getElementById(secId);
   if (targetEl) {
     if (typeof targetEl.scrollIntoView === 'function') {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      targetEl.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
     }
     if (typeof targetEl.focus === 'function') {
       try {
@@ -753,15 +797,7 @@ function openNativeDialog(dialog) {
 }
 
 function runRouteViewTransition(updateDom, afterFinish) {
-  const prefersReducedMotion = (() => {
-    try {
-      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
-  })();
-
-  if (!STATE.hasHydratedRoute || prefersReducedMotion || typeof document.startViewTransition !== 'function') {
+  if (!STATE.hasHydratedRoute || prefersReducedMotion() || typeof document.startViewTransition !== 'function') {
     updateDom();
     if (typeof afterFinish === 'function') afterFinish();
     return;
@@ -779,6 +815,15 @@ function runRouteViewTransition(updateDom, afterFinish) {
   }
 }
 
+function closeAllCardContextMenus() {
+  document.querySelectorAll('.card-context-menu').forEach(menu => {
+    if (typeof menu.hidePopover === 'function') {
+      try { menu.hidePopover(); } catch (e) {}
+    }
+    menu.classList.remove(':popover-open', 'visible');
+  });
+}
+
 function handleRoute() {
   ensureRoutingContext();
   const parsed = parseCurrentRoute();
@@ -788,6 +833,7 @@ function handleRoute() {
   closeNativeDialog(document.getElementById('architectureModal'));
   closePortraitLightbox();
   hideWikiPreviewPopover();
+  closeAllCardContextMenus();
 
   if (parsed.isAnchorOnly) {
     if (viewport && (!viewport.children || viewport.children.length === 0)) {
@@ -828,13 +874,7 @@ function handleRoute() {
   });
 
   if (typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  if (extraParts && extraParts.length > 0) {
-    document.title = 'Страница не найдена — «Во Все Хуёвые» Wiki';
-    renderNotFoundView(viewport, `${route}/${id}/${extraParts.join('/')}`);
-    return;
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   }
 
   if (route === 'character' && !id) {
@@ -854,6 +894,13 @@ function handleRoute() {
     if (activeScrollspyObserver && typeof activeScrollspyObserver.disconnect === 'function') {
       activeScrollspyObserver.disconnect();
       activeScrollspyObserver = null;
+    }
+
+    if (extraParts && extraParts.length > 0) {
+      document.title = 'Страница не найдена — «Во Все Хуёвые» Wiki';
+      renderNotFoundView(viewport, `${route}/${id}/${extraParts.join('/')}`);
+      updateReadingProgress();
+      return;
     }
 
     switch (route) {
@@ -916,7 +963,7 @@ function handleRoute() {
 
       case 'graph':
         document.title = 'Граф связей — «Во Все Хуёвые» Wiki';
-        renderRelationshipGraph(viewport);
+        renderRelationshipGraph(viewport, params);
         updateBreadcrumbs([
           { title: 'Вики', link: routeToHref('home') },
           { title: 'Граф связей' }
@@ -978,6 +1025,172 @@ function updateBreadcrumbs(crumbs) {
   });
 }
 
+const contextMenuEnterOnOpen = new WeakSet();
+
+function bindCardContextMenus(container) {
+  if (!container) return;
+  const supportsAnchor = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('anchor-name', '--a');
+  const supportsToggleSource = typeof ToggleEvent !== 'undefined' && 'source' in ToggleEvent.prototype;
+
+  container.querySelectorAll('[data-card-menu-id]').forEach(card => {
+    if (card._wikiContextMenuBound) return;
+    card._wikiContextMenuBound = true;
+
+    const menuId = card.getAttribute('data-card-menu-id');
+    const menu = menuId ? document.getElementById(menuId) : null;
+    const anchor = card.querySelector('.menu-anchor');
+    const triggerBtn = card.querySelector('.card-menu-btn');
+    if (!menu) return;
+
+    const getMenuItems = () => Array.from(menu.querySelectorAll('[role="menuitem"]'));
+
+    const hideMenu = () => {
+      if (typeof menu.hidePopover === 'function') {
+        try { menu.hidePopover(); } catch (e) {}
+      }
+      menu.classList.remove(':popover-open', 'visible');
+      if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    const showMenuAtCursor = (e) => {
+      const x = e.clientX || 0;
+      const y = e.clientY || 0;
+      if (supportsAnchor && anchor) {
+        anchor.style.left = `${x}px`;
+        anchor.style.top = `${y}px`;
+        if (!supportsToggleSource) {
+          menu.setAttribute('data-source', 'pointer');
+        }
+        menu.classList.remove('uses-js-pos');
+      } else {
+        const vw = window.innerWidth || 1024;
+        const vh = window.innerHeight || 768;
+        const clampedX = Math.max(8, Math.min(x, vw - 220));
+        const clampedY = Math.max(8, Math.min(y, vh - 160));
+        menu.style.removeProperty('right');
+        menu.style.left = `${Math.round(clampedX)}px`;
+        menu.style.top = `${Math.round(clampedY)}px`;
+        menu.classList.add('uses-js-pos');
+      }
+
+      contextMenuEnterOnOpen.add(menu);
+      if (typeof menu.showPopover === 'function') {
+        try {
+          menu.showPopover(anchor ? { source: anchor } : undefined);
+          return;
+        } catch (err) {
+          try {
+            menu.showPopover();
+            return;
+          } catch (err2) {}
+        }
+      }
+      menu.classList.add('visible');
+      if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+      const firstItem = getMenuItems()[0];
+      if (firstItem && typeof firstItem.focus === 'function') firstItem.focus();
+    };
+
+    card.addEventListener('contextmenu', (e) => {
+      if (e.target && typeof e.target.closest === 'function' && e.target.closest('input, textarea')) return;
+      e.preventDefault();
+    });
+
+    card.addEventListener('pointerup', (e) => {
+      if (!(e.button === 2)) return;
+      if (e.target && typeof e.target.closest === 'function' && e.target.closest('[popover]')) return;
+      showMenuAtCursor(e);
+    });
+
+    if (triggerBtn) {
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (supportsAnchor) {
+          menu.classList.remove('uses-js-pos');
+          if (!supportsToggleSource) {
+            menu.setAttribute('data-source', 'button');
+          }
+        } else if (typeof triggerBtn.getBoundingClientRect === 'function') {
+          const rect = triggerBtn.getBoundingClientRect();
+          const rightGap = Math.max(8, (document.documentElement.clientWidth || window.innerWidth || 1024) - rect.right);
+          menu.style.removeProperty('left');
+          menu.style.right = `${Math.round(rightGap)}px`;
+          menu.style.top = `${Math.round(rect.bottom + 4)}px`;
+          menu.classList.add('uses-js-pos');
+        }
+
+        if (typeof menu.togglePopover !== 'function') {
+          const isOpen = menu.classList.toggle('visible');
+          triggerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          if (isOpen) {
+            const firstItem = getMenuItems()[0];
+            if (firstItem && typeof firstItem.focus === 'function') firstItem.focus();
+          }
+        }
+      });
+    }
+
+    menu.addEventListener('beforetoggle', (event) => {
+      if (event && event.newState === 'open') {
+        const srcTag = event.source && event.source.tagName ? event.source.tagName.toLowerCase() : 'pointer';
+        menu.setAttribute('data-source', srcTag);
+      }
+    });
+
+    menu.addEventListener('toggle', (event) => {
+      const isOpen = Boolean(event && event.newState === 'open');
+      if (triggerBtn) triggerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (isOpen && contextMenuEnterOnOpen.has(menu)) {
+        contextMenuEnterOnOpen.delete(menu);
+        const firstItem = getMenuItems()[0];
+        if (firstItem && typeof firstItem.focus === 'function') firstItem.focus();
+      }
+    });
+
+    // Клавиатурная навигация в меню (фоллбэк для браузеров без нативного focusgroup)
+    menu.addEventListener('keydown', (e) => {
+      const items = getMenuItems();
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(idx + 1) % items.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        hideMenu();
+        if (triggerBtn && typeof triggerBtn.focus === 'function') triggerBtn.focus();
+      }
+    });
+
+    menu.querySelectorAll('[data-menu-action]').forEach(item => {
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const action = item.getAttribute('data-menu-action');
+        const route = item.getAttribute('data-menu-route');
+        hideMenu();
+        if (action === 'open' && route) {
+          prepareHeroPortraitTransition(card, route);
+          navigateTo(route);
+        } else if (action === 'copy' && route) {
+          copyRouteUrl(route);
+        } else if (action === 'graph' && route) {
+          navigateTo(route);
+        }
+      });
+    });
+  });
+}
+
 function bindDynamicLinks(container) {
   if (!container) return;
 
@@ -995,9 +1208,11 @@ function bindDynamicLinks(container) {
     card._wikiCardBound = true;
     card.addEventListener('click', (e) => {
       if (e.defaultPrevented) return;
-      if (e.target && typeof e.target.closest === 'function' && e.target.closest('a, button')) return;
+      if (e.target && typeof e.target.closest === 'function' && e.target.closest('a, button, [popover]')) return;
       e.preventDefault();
-      navigateTo(card.getAttribute('data-card-link'));
+      const targetRoute = card.getAttribute('data-card-link') || '';
+      prepareHeroPortraitTransition(card, targetRoute);
+      navigateTo(targetRoute);
     });
   });
 
@@ -1058,6 +1273,7 @@ function bindDynamicLinks(container) {
     });
   });
 
+  bindCardContextMenus(container);
   bindWikiPreviewLinks(container);
 }
 
@@ -1077,22 +1293,75 @@ function openRandomArticle() {
 }
 window.openRandomArticle = openRandomArticle;
 
-function copyCurrentUrl(sectionId = null) {
-  ensureRoutingContext();
-  const base = window.location && window.location.origin && !ROUTING.isFile
-    ? `${window.location.origin}${routeToHref(STATE.currentId ? `${STATE.currentView}/${STATE.currentId}` : STATE.currentView)}`
-    : `https://dysh-1789.github.io/Vovsehuyevie/${STATE.currentId ? `${STATE.currentView}/${STATE.currentId}/` : ''}`;
-  const fullUrl = sectionId ? `${base}?section=${encodeURIComponent(sectionId)}` : base;
+let lastCopyStatusMessage = '';
 
-  if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    navigator.clipboard.writeText(fullUrl).then(() => {
-      showWikiToast(sectionId ? 'Ссылка на раздел скопирована в буфер обмена.' : 'Ссылка на статью скопирована в буфер обмена.');
-    }).catch(() => {
-      showWikiToast(`Скопируйте адрес вручную: ${fullUrl}`);
-    });
-  } else {
-    showWikiToast(`Ссылка: ${fullUrl}`);
+function getUniqueCopyAnnouncement(message) {
+  let msg = String(message || '');
+  if (msg === lastCopyStatusMessage) {
+    msg += '\u00A0';
   }
+  lastCopyStatusMessage = msg;
+  return msg;
+}
+
+function legacyCopyText(text) {
+  if (typeof document === 'undefined' || !document.body || typeof document.execCommand !== 'function') {
+    return false;
+  }
+  const previousFocus = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = String(text || '');
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0;pointer-events:none;';
+  document.body.appendChild(field);
+  field.select();
+  try {
+    return Boolean(document.execCommand('copy'));
+  } catch (e) {
+    return false;
+  } finally {
+    if (typeof field.remove === 'function') field.remove();
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      try { previousFocus.focus({ preventScroll: true }); } catch (err) {}
+    }
+  }
+}
+
+async function copyTextToClipboard(text) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      return legacyCopyText(text);
+    }
+  }
+  return legacyCopyText(text);
+}
+
+function buildAbsoluteRouteUrl(routeTarget, sectionId = null) {
+  ensureRoutingContext();
+  const normalized = String(routeTarget || '').replace(/^\/+|\/+$/g, '');
+  const base = window.location && window.location.origin && !ROUTING.isFile
+    ? `${window.location.origin}${routeToHref(normalized || 'home')}`
+    : `https://dysh-1789.github.io/Vovsehuyevie/${normalized && normalized !== 'home' ? `${normalized}/` : ''}`;
+  return sectionId ? `${base}?section=${encodeURIComponent(sectionId)}` : base;
+}
+
+function copyRouteUrl(routeTarget, sectionId = null) {
+  const fullUrl = buildAbsoluteRouteUrl(routeTarget, sectionId);
+  copyTextToClipboard(fullUrl).then((ok) => {
+    if (ok) {
+      showWikiToast(sectionId ? 'Ссылка на раздел скопирована в буфер обмена.' : 'Ссылка на статью скопирована в буфер обмена.');
+    } else {
+      showWikiToast(`Скопируйте адрес вручную: ${fullUrl}`);
+    }
+  });
+}
+
+function copyCurrentUrl(sectionId = null) {
+  const currentRoute = STATE.currentId ? `${STATE.currentView}/${STATE.currentId}` : STATE.currentView;
+  copyRouteUrl(currentRoute, sectionId);
 }
 
 /* ==========================================================================
@@ -1195,15 +1464,9 @@ function renderCharactersDirectory(container, params = null) {
   const characters = STATE.data.characters;
   const factions = STATE.data.factions;
 
-  const aliveCount = characters.filter(c => (c.status || '').toLowerCase().includes('жив')).length;
-  const deadCount = characters.filter(c => {
-    const s = (c.status || '').toLowerCase();
-    return s.includes('мертв') || s.includes('мёртв') || s.includes('погиб');
-  }).length;
-  const prisonCount = characters.filter(c => {
-    const s = (c.status || '').toLowerCase();
-    return s.includes('срок') || s.includes('колони') || s.includes('тюрьм');
-  }).length;
+  const aliveCount = characters.filter(c => normalizeStatusCategory(c.status) === 'alive').length;
+  const deadCount = characters.filter(c => normalizeStatusCategory(c.status) === 'dead').length;
+  const prisonCount = characters.filter(c => normalizeStatusCategory(c.status) === 'prison').length;
 
   container.innerHTML = `
     <div class="portal-grid-header directory-header">
@@ -1261,17 +1524,20 @@ function renderCharactersDirectory(container, params = null) {
   const resetBtn = document.getElementById('dirResetFiltersBtn');
   const quickChips = container.querySelectorAll('[data-quick-status]');
 
+  const STATUS_CATEGORY_TO_OPTION = {
+    alive: 'Жив',
+    dead: 'Мёртв',
+    prison: 'Отбывает срок',
+    missing: 'Пропал'
+  };
+
   if (params) {
     if (params.get('faction')) {
       factionSelect.value = params.get('faction');
     }
     if (params.get('status')) {
-      const pStat = params.get('status').toLowerCase();
-      if (pStat.includes('жив')) statusSelect.value = 'Жив';
-      else if (pStat.includes('мертв') || pStat.includes('мёртв') || pStat.includes('погиб')) statusSelect.value = 'Мёртв';
-      else if (pStat.includes('срок') || pStat.includes('колони') || pStat.includes('тюрьм')) statusSelect.value = 'Отбывает срок';
-      else if (pStat.includes('пропал')) statusSelect.value = 'Пропал';
-      else statusSelect.value = params.get('status');
+      const cat = normalizeStatusCategory(params.get('status'));
+      statusSelect.value = STATUS_CATEGORY_TO_OPTION[cat] || params.get('status');
     }
     if (params.get('q')) {
       input.value = params.get('q');
@@ -1292,6 +1558,8 @@ function renderCharactersDirectory(container, params = null) {
       resetBtn.classList.toggle('hidden', !isFiltered);
     }
 
+    const expectedStatusCat = stat === 'all' ? null : normalizeStatusCategory(stat);
+
     const filtered = STATE.data.characters.filter(c => {
       const searchPool = [
         c.name, c.alias, c.role, c.fullName,
@@ -1302,14 +1570,13 @@ function renderCharactersDirectory(container, params = null) {
       const matchText = !q || searchPool.includes(q);
       const matchFac = fac === 'all' || (targetFaction ? characterBelongsToFaction(c, targetFaction) : c.factionId === fac);
 
-      const cStat = (c.status || '').toLowerCase();
       let matchStat = stat === 'all';
       if (!matchStat) {
-        if (stat === 'Жив') matchStat = cStat.includes('жив');
-        else if (stat === 'Мёртв') matchStat = cStat.includes('мертв') || cStat.includes('мёртв') || cStat.includes('погиб');
-        else if (stat === 'Отбывает срок') matchStat = cStat.includes('срок') || cStat.includes('колони') || cStat.includes('тюрьм');
-        else if (stat === 'Пропал') matchStat = cStat.includes('пропал');
-        else matchStat = cStat === stat.toLowerCase();
+        if (expectedStatusCat && expectedStatusCat !== 'unknown') {
+          matchStat = normalizeStatusCategory(c.status) === expectedStatusCat;
+        } else {
+          matchStat = (c.status || '').toLowerCase() === stat.toLowerCase();
+        }
       }
       return matchText && matchFac && matchStat;
     });
@@ -1359,6 +1626,11 @@ function renderCharactersDirectory(container, params = null) {
 function renderCharacterArticle(container, charId) {
   const char = STATE.data.characters.find(c => c.id === charId);
   if (!char) {
+    updateBreadcrumbs([
+      { title: 'Вики', link: routeToHref('home') },
+      { title: 'Персонажи', link: routeToHref('characters') },
+      { title: 'Не найдено' }
+    ]);
     container.innerHTML = `
       <div class="article-container error-article-box">
         <h1 class="error-article-title">Персонаж не найден</h1>
@@ -1464,7 +1736,7 @@ function renderCharacterArticle(container, charId) {
         <div class="wiki-page-tabs-right">
           <span class="wiki-page-tab active">Читать</span>
           <button type="button" class="article-action-btn" data-copy-link aria-label="Скопировать ссылку на статью">🔗 Ссылка</button>
-          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.6')}</span>
+          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.7')}</span>
         </div>
       </div>
 
@@ -1843,6 +2115,11 @@ function renderFactionsDirectory(container) {
 function renderFactionArticle(container, factionId) {
   const faction = STATE.data.factions.find(f => f.id === factionId);
   if (!faction) {
+    updateBreadcrumbs([
+      { title: 'Вики', link: routeToHref('home') },
+      { title: 'Группировки', link: routeToHref('factions') },
+      { title: 'Не найдено' }
+    ]);
     container.innerHTML = `
       <div class="article-container error-article-box">
         <h1 class="error-article-title">Группировка не найдена</h1>
@@ -1874,7 +2151,7 @@ function renderFactionArticle(container, factionId) {
           <span class="wiki-page-tab active">Читать</span>
           <a href="${routeToHref('timeline')}" class="wiki-page-tab clickable">📜 Хронология</a>
           <button type="button" class="article-action-btn" data-copy-link aria-label="Скопировать ссылку на статью">🔗 Ссылка</button>
-          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.6')}</span>
+          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.7')}</span>
         </div>
       </div>
 
@@ -2026,7 +2303,7 @@ function renderTimelineView(container) {
         </div>
         <div class="wiki-page-tabs-right">
           <span class="wiki-page-tab active">Каноничный таймлайн</span>
-          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.6')}</span>
+          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.7')}</span>
         </div>
       </div>
 
@@ -2172,7 +2449,7 @@ function renderEpisodeStub(container, episodeId) {
         <div class="wiki-page-tabs-right">
           <span class="wiki-page-tab active">Заглушка</span>
           <button type="button" class="article-action-btn" data-copy-link aria-label="Скопировать ссылку на серию">🔗 Ссылка</button>
-          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.6')}</span>
+          <span class="wiki-badge-canon">Канон v${escapeHtml(STATE.data.version || '2.7')}</span>
         </div>
       </div>
 
@@ -2212,7 +2489,7 @@ function renderEpisodeStub(container, episodeId) {
 }
 
 /** 7. Интерактивный граф связей персонажей **/
-function renderRelationshipGraph(container) {
+function renderRelationshipGraph(container, params = null) {
   const chars = STATE.data.characters || [];
   const factions = STATE.data.factions || [];
   const factionColorMap = new Map();
@@ -2226,7 +2503,7 @@ function renderRelationshipGraph(container) {
   const rx = 265;
   const ry = 170;
 
-  const nodes = chars.map((c, idx) => {
+  const nodes = chars.map((c) => {
     const isCenter = c.id === 'valentin-belinsky';
     const others = chars.filter(x => x.id !== 'valentin-belinsky');
     const otherIdx = others.findIndex(x => x.id === c.id);
@@ -2260,7 +2537,10 @@ function renderRelationshipGraph(container) {
     });
   });
 
-  const defaultId = (chars.find(c => c.id === 'valentin-belinsky') || chars[0] || {}).id;
+  const requestedFocus = params && typeof params.get === 'function' ? params.get('focus') : null;
+  const defaultId = (requestedFocus && nodeMap.has(requestedFocus))
+    ? requestedFocus
+    : (chars.find(c => c.id === 'valentin-belinsky') || chars[0] || {}).id;
   let activeCharId = defaultId;
   let activeFactionFilter = 'all';
 
@@ -2319,8 +2599,9 @@ function renderRelationshipGraph(container) {
               ${nodes.map(n => {
                 const rOuter = n.id === 'valentin-belinsky' ? 30 : 24;
                 const rInner = n.id === 'valentin-belinsky' ? 27 : 21;
+                const slug = n.char.isImage ? getLocalPortraitSlug(n.char.avatar) : null;
                 const thumbHref = n.char.isImage && n.char.avatar
-                  ? assetUrl(String(n.char.avatar).replace(/^assets\/(valentin|gusev|gey-himbiovech|jesse)\.jpg$/i, 'assets/$1-thumb.webp'))
+                  ? assetUrl(slug ? `assets/${slug}-thumb.webp` : String(n.char.avatar))
                   : '';
                 return `
                 <g class="graph-node" data-node-id="${n.id}" data-faction-id="${n.char.factionId || ''}" role="button" tabindex="0" aria-label="Выбрать персонажа: ${escapeHtml(n.char.name)}">
@@ -2455,10 +2736,9 @@ function renderAvatarHtml(char, options = {}) {
     const w = isFull ? 260 : 96;
     const h = isFull ? 240 : 96;
     const rawAvatar = String(char.avatar);
-    const localMatch = rawAvatar.match(/^assets\/(valentin|gusev|gey-himbiovech|jesse)\.jpg$/i);
+    const slug = getLocalPortraitSlug(rawAvatar);
 
-    if (localMatch) {
-      const slug = localMatch[1];
+    if (slug) {
       const webpRel = isFull ? `assets/${slug}.webp` : `assets/${slug}-thumb.webp`;
       return `<picture><source srcset="${escapeHtml(assetUrl(webpRel))}" type="image/webp"><img src="${escapeHtml(assetUrl(rawAvatar))}" alt="${escapeHtml(char.name)}" ${loadingAttrs} width="${w}" height="${h}"></picture>`;
     }
@@ -2469,33 +2749,33 @@ function renderAvatarHtml(char, options = {}) {
 }
 
 function getStatusClass(status) {
-  if (!status) return 'unknown';
-  const s = status.toLowerCase();
-  if (s.includes('жив')) return 'жив';
-  if (s.includes('мертв') || s.includes('мёртв')) return 'мёртв';
-  if (s.includes('пропал')) return 'пропал';
-  if (s.includes('срок')) return 'отбывает-срок';
+  const cat = normalizeStatusCategory(status);
+  if (cat === 'alive') return 'жив';
+  if (cat === 'dead') return 'мёртв';
+  if (cat === 'missing') return 'пропал';
+  if (cat === 'prison' || cat === 'wanted') return 'отбывает-срок';
   return 'unknown';
 }
 
 function renderStatusStamp(status) {
   const s = (status || '').trim().toLowerCase();
+  const cat = normalizeStatusCategory(status);
   let cls = 'status-stamp-other';
   let label = (status || 'НЕИЗВЕСТНО').trim().toUpperCase();
 
-  if (s.includes('мертв') || s.includes('мёртв') || s.includes('погиб') || s.includes('убит')) {
+  if (cat === 'dead') {
     cls = 'status-stamp-dead';
     label = s.includes('мертва') ? 'МЁРТВА' : 'МЁРТВ';
-  } else if (s.includes('жив')) {
+  } else if (cat === 'alive') {
     cls = 'status-stamp-alive';
     label = s.includes('жива') ? 'ЖИВА' : 'ЖИВ';
-  } else if (s.includes('срок') || s.includes('колони') || s.includes('тюрьм') || s.includes('арест') || s.includes('заключ')) {
+  } else if (cat === 'prison') {
     cls = 'status-stamp-prison';
     label = 'ОТБЫВАЕТ СРОК';
-  } else if (s.includes('розыск')) {
+  } else if (cat === 'wanted') {
     cls = 'status-stamp-prison';
     label = 'В РОЗЫСКЕ';
-  } else if (s.includes('пропал')) {
+  } else if (cat === 'missing') {
     cls = 'status-stamp-other';
     label = 'ПРОПАЛ БЕЗ ВЕСТИ';
   }
@@ -2509,11 +2789,22 @@ function renderStatusStamp(status) {
 
 function renderCharacterCardHtml(char) {
   const faction = STATE.data.factions.find(f => f.id === char.factionId);
-  const href = routeToHref(`character/${char.id}`);
+  const route = `character/${char.id}`;
+  const href = routeToHref(route);
+  const menuId = `cardMenu_char_${char.id}`;
   return `
-    <div class="wiki-card" data-card-link="character/${char.id}">
+    <div class="wiki-card" data-card-link="${escapeHtml(route)}" data-card-menu-id="${escapeHtml(menuId)}">
+      <span class="menu-anchor" aria-hidden="true"></span>
       <div class="card-banner">
         <span class="status-badge status-${getStatusClass(char.status)}">${escapeHtml(char.status)}</span>
+        <button type="button" class="card-menu-btn" popovertarget="${escapeHtml(menuId)}" aria-haspopup="menu" aria-expanded="false" aria-label="Действия для ${escapeHtml(char.name)}" title="Действия">⋮</button>
+        <div popover="auto" id="${escapeHtml(menuId)}" class="card-context-menu" role="menu" aria-label="Действия: ${escapeHtml(char.name)}">
+          <div class="card-context-menu-list" focusgroup="menu nomemory">
+            <button type="button" class="card-context-menu-item" role="menuitem" data-menu-action="open" data-menu-route="${escapeHtml(route)}">📄 Открыть досье</button>
+            <button type="button" class="card-context-menu-item" role="menuitem" data-menu-action="copy" data-menu-route="${escapeHtml(route)}">🔗 Скопировать ссылку</button>
+            <button type="button" class="card-context-menu-item" role="menuitem" data-menu-action="graph" data-menu-route="graph?focus=${encodeURIComponent(char.id)}">🕸️ Показать в графе</button>
+          </div>
+        </div>
         <div class="card-avatar">${renderAvatarHtml(char)}</div>
       </div>
       <div class="card-body">
@@ -2531,11 +2822,21 @@ function renderCharacterCardHtml(char) {
 
 function renderFactionCardHtml(faction) {
   const memberCount = getFactionMembers(faction).length;
-  const href = routeToHref(`faction/${faction.id}`);
+  const route = `faction/${faction.id}`;
+  const href = routeToHref(route);
+  const menuId = `cardMenu_faction_${faction.id}`;
   return `
-    <div class="wiki-card faction-card" style="--faction-accent: ${escapeHtml(faction.color || 'var(--accent-primary)')};" data-card-link="faction/${faction.id}">
+    <div class="wiki-card faction-card" style="--faction-accent: ${escapeHtml(faction.color || 'var(--accent-primary)')};" data-card-link="${escapeHtml(route)}" data-card-menu-id="${escapeHtml(menuId)}">
+      <span class="menu-anchor" aria-hidden="true"></span>
       <div class="card-banner faction-card-banner">
         ${faction.alignment ? `<span class="status-badge alignment-badge">${escapeHtml(faction.alignment)}</span>` : ''}
+        <button type="button" class="card-menu-btn" popovertarget="${escapeHtml(menuId)}" aria-haspopup="menu" aria-expanded="false" aria-label="Действия для ${escapeHtml(faction.name)}" title="Действия">⋮</button>
+        <div popover="auto" id="${escapeHtml(menuId)}" class="card-context-menu" role="menu" aria-label="Действия: ${escapeHtml(faction.name)}">
+          <div class="card-context-menu-list" focusgroup="menu nomemory">
+            <button type="button" class="card-context-menu-item" role="menuitem" data-menu-action="open" data-menu-route="${escapeHtml(route)}">🏛️ Открыть статью</button>
+            <button type="button" class="card-context-menu-item" role="menuitem" data-menu-action="copy" data-menu-route="${escapeHtml(route)}">🔗 Скопировать ссылку</button>
+          </div>
+        </div>
         <div class="card-avatar faction-avatar-box">${faction.avatar || '🏛️'}</div>
       </div>
       <div class="card-body">
@@ -2575,6 +2876,10 @@ function highlightSearchMatch(text, query) {
   return out;
 }
 
+function supportsNativeInvokerCommands() {
+  return typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
+}
+
 function initSearch() {
   const modal = document.getElementById('searchModal');
   const openBtn = document.getElementById('openSearchBtn');
@@ -2584,8 +2889,32 @@ function initSearch() {
 
   if (!modal || !openBtn || !closeBtn || !input || !resultsContainer) return;
 
-  openBtn.addEventListener('click', openSearch);
-  closeBtn.addEventListener('click', closeSearch);
+  function prepareSearchModal() {
+    input.value = '';
+    input.setAttribute('aria-expanded', 'true');
+    STATE.searchQuery = '';
+    STATE.selectedSearchIndex = -1;
+    executeSearch();
+    if (typeof input.focus === 'function') input.focus();
+  }
+
+  // Нативные Invoker Commands (Chrome 135+, Firefox 144+, Safari 26.2+) vs click-фоллбэк без двойного срабатывания
+  modal.addEventListener('command', (e) => {
+    if (e && e.command === 'show-modal') {
+      prepareSearchModal();
+    }
+  });
+
+  if (!supportsNativeInvokerCommands()) {
+    openBtn.addEventListener('click', (e) => {
+      if (e && e.defaultPrevented) return;
+      openSearch();
+    });
+    closeBtn.addEventListener('click', (e) => {
+      if (e && e.defaultPrevented) return;
+      closeSearch();
+    });
+  }
 
   modal.addEventListener('close', () => {
     input.setAttribute('aria-expanded', 'false');
@@ -2596,7 +2925,7 @@ function initSearch() {
   window.addEventListener('keydown', (e) => {
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     const isTypingInField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-    if ((e.key === '/' && !isTypingInField) || (e.ctrlKey && e.key && e.key.toLowerCase() === 'k')) {
+    if ((e.key === '/' && !isTypingInField) || ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'k')) {
       if (document.activeElement !== input) {
         if (typeof e.preventDefault === 'function') e.preventDefault();
         openSearch();
@@ -2676,12 +3005,7 @@ function initSearch() {
 
   function openSearch() {
     openNativeDialog(modal);
-    input.value = '';
-    input.setAttribute('aria-expanded', 'true');
-    STATE.searchQuery = '';
-    STATE.selectedSearchIndex = -1;
-    executeSearch();
-    if (typeof input.focus === 'function') input.focus();
+    prepareSearchModal();
   }
 
   function closeSearch() {
@@ -2819,12 +3143,12 @@ function initSearch() {
 
     resultsContainer.innerHTML = results.map((r, idx) => `
       <div class="search-result-item" id="searchOpt_${idx}" role="option" aria-selected="false" data-route="${escapeHtml(r.route)}" data-link="${escapeHtml(r.href)}">
-        <span class="search-res-icon">${r.avatarHtml}</span>
+        <span class="search-res-icon" aria-hidden="true">${r.avatarHtml}</span>
         <div class="search-res-content">
-          <div class="search-res-title"><a href="${escapeHtml(r.href)}" style="color:inherit; text-decoration:none;">${highlightSearchMatch(r.title, q)}</a></div>
+          <div class="search-res-title"><span class="search-res-title-text">${highlightSearchMatch(r.title, q)}</span></div>
           <div class="search-res-sub">${highlightSearchMatch(r.sub, q)} • <span class="search-res-type">${escapeHtml(r.type)}</span></div>
         </div>
-        <span style="color: var(--text-muted); font-size: 13px;">Открыть →</span>
+        <span class="search-res-arrow" aria-hidden="true">Открыть →</span>
       </div>
     `).join('');
 
@@ -2849,25 +3173,77 @@ function initArchitectureModal() {
   const closeBtn = document.getElementById('closeArchModalBtn');
   const closeBtn2 = document.getElementById('closeArchModalBtn2');
 
-  if (openFooterBtn) {
-    openFooterBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      openArchitectureModal('character');
+  if (modal) {
+    modal.addEventListener('command', (e) => {
+      if (e && e.command === 'show-modal') {
+        switchArchTab('character');
+      }
     });
   }
 
-  if (closeBtn) closeBtn.addEventListener('click', closeArchitectureModal);
-  if (closeBtn2) closeBtn2.addEventListener('click', closeArchitectureModal);
+  if (!supportsNativeInvokerCommands()) {
+    if (openFooterBtn) {
+      openFooterBtn.addEventListener('click', (e) => {
+        if (e && e.defaultPrevented) return;
+        e.preventDefault();
+        openArchitectureModal('character');
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        if (e && e.defaultPrevented) return;
+        closeArchitectureModal();
+      });
+    }
+    if (closeBtn2) {
+      closeBtn2.addEventListener('click', (e) => {
+        if (e && e.defaultPrevented) return;
+        closeArchitectureModal();
+      });
+    }
+  }
 
-  document.querySelectorAll('.arch-modal-box .modal-tab').forEach(tab => {
+  const archTabs = Array.from(document.querySelectorAll('.arch-modal-box .modal-tab'));
+  archTabs.forEach((tab, idx) => {
     tab.addEventListener('click', () => {
       const tabKey = tab.getAttribute('data-arch-tab');
       switchArchTab(tabKey);
     });
+    tab.addEventListener('keydown', (e) => {
+      if (!archTabs.length) return;
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % archTabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + archTabs.length) % archTabs.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = archTabs.length - 1;
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        const nextTab = archTabs[nextIdx];
+        switchArchTab(nextTab.getAttribute('data-arch-tab'));
+        if (typeof nextTab.focus === 'function') nextTab.focus();
+      }
+    });
+  });
+
+  // Синхронизация вкладок при поиске по странице (Ctrl+F) через hidden="until-found"
+  [
+    { id: 'archTabCharacter', key: 'character' },
+    { id: 'archTabFaction', key: 'faction' }
+  ].forEach(({ id, key }) => {
+    const panel = document.getElementById(id);
+    if (panel) {
+      panel.addEventListener('beforematch', () => {
+        switchArchTab(key);
+      });
+    }
   });
 
   const copyPlanBtn = document.getElementById('copyArchPlanBtn');
+  const copyPlanStatus = document.getElementById('copyArchPlanStatus');
+  let copyPlanTimer = null;
+
   if (copyPlanBtn) {
+    const originalHtml = copyPlanBtn.innerHTML;
     copyPlanBtn.addEventListener('click', () => {
       const activeTab = document.querySelector('.arch-modal-box .modal-tab.active');
       const isFaction = activeTab && activeTab.getAttribute('data-arch-tab') === 'faction';
@@ -2884,22 +3260,33 @@ function initArchitectureModal() {
         : 'Каноничный пошаговый план статьи о персонаже:';
       const textToCopy = `${header}\n\n${items}`;
 
-      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        navigator.clipboard.writeText(textToCopy).then(() => {
-          const originalText = copyPlanBtn.innerHTML;
+      copyTextToClipboard(textToCopy).then((ok) => {
+        clearTimeout(copyPlanTimer);
+        copyPlanBtn.removeAttribute('data-copied');
+        copyPlanBtn.removeAttribute('data-failed');
+        if (ok) {
+          copyPlanBtn.setAttribute('data-copied', '');
           copyPlanBtn.innerHTML = '✅ План скопирован!';
           copyPlanBtn.classList.add('btn-primary');
           copyPlanBtn.classList.remove('btn-secondary');
-          showWikiToast('Пошаговый план структуры статьи скопирован в буфер обмена.');
-          setTimeout(() => {
-            copyPlanBtn.innerHTML = originalText;
-            copyPlanBtn.classList.remove('btn-primary');
-            copyPlanBtn.classList.add('btn-secondary');
-          }, 2200);
-        }).catch(() => {
-          showWikiToast('Не удалось скопировать план. Выделите пункты вручную.');
-        });
-      }
+          if (copyPlanStatus) {
+            copyPlanStatus.textContent = getUniqueCopyAnnouncement('Скопировано');
+          }
+        } else {
+          copyPlanBtn.setAttribute('data-failed', '');
+          if (copyPlanStatus) {
+            copyPlanStatus.textContent = getUniqueCopyAnnouncement('Не удалось скопировать');
+          }
+        }
+        copyPlanTimer = setTimeout(() => {
+          copyPlanBtn.removeAttribute('data-copied');
+          copyPlanBtn.removeAttribute('data-failed');
+          copyPlanBtn.innerHTML = originalHtml;
+          copyPlanBtn.classList.remove('btn-primary');
+          copyPlanBtn.classList.add('btn-secondary');
+          if (copyPlanStatus) copyPlanStatus.textContent = '';
+        }, 2200);
+      });
     });
   }
 }
@@ -2928,6 +3315,12 @@ function switchArchTab(tabKey) {
     const isActive = tab.getAttribute('data-arch-tab') === targetKey;
     tab.classList.toggle('active', isActive);
     tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    tab.setAttribute('tabindex', isActive ? '0' : '-1');
+    if (isActive) {
+      tab.setAttribute('focusgroupstart', '');
+    } else {
+      tab.removeAttribute('focusgroupstart');
+    }
   });
 
   const panels = {
@@ -2936,8 +3329,16 @@ function switchArchTab(tabKey) {
   };
 
   Object.keys(panels).forEach(k => {
-    if (panels[k]) {
-      panels[k].classList.toggle('hidden', k !== targetKey);
+    const panel = panels[k];
+    if (!panel) return;
+    const isHidden = k !== targetKey;
+    panel.classList.toggle('hidden', isHidden);
+    if (isHidden) {
+      panel.setAttribute('hidden', 'until-found');
+      panel.removeAttribute('tabindex');
+    } else {
+      panel.removeAttribute('hidden');
+      panel.setAttribute('tabindex', '0');
     }
   });
 }
@@ -2953,7 +3354,7 @@ function initBackToTop() {
   if (!btn) return;
   btn.addEventListener('click', () => {
     if (typeof window.scrollTo === 'function') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: getScrollBehavior() });
     }
   });
 
@@ -2988,6 +3389,10 @@ function initBackToTop() {
 }
 
 function showWikiToast(message) {
+  // Не выводим фоновый тост поверх открытого модального <dialog> (инертный фон скрыт от AT)
+  const openModal = document.querySelector('dialog[open]');
+  if (openModal) return;
+
   let toast = document.getElementById('wikiToast');
   let textEl = document.getElementById('wikiToastText');
   if (!toast) {
@@ -3067,6 +3472,22 @@ function showWikiToast(message) {
 }
 window.showWikiToast = showWikiToast;
 
+let readingProgressListenersAttached = false;
+
+function usesNativeScrollTimeline() {
+  return typeof CSS !== 'undefined'
+    && typeof CSS.supports === 'function'
+    && CSS.supports('animation-timeline', 'scroll()')
+    && !prefersReducedMotion();
+}
+
+function attachReadingProgressListeners() {
+  if (readingProgressListenersAttached) return;
+  readingProgressListenersAttached = true;
+  window.addEventListener('scroll', updateReadingProgress, { passive: true });
+  window.addEventListener('resize', updateReadingProgress, { passive: true });
+}
+
 function initReadingProgress() {
   let bar = document.getElementById('readingProgressBar');
   if (!bar && document.body && typeof document.body.appendChild === 'function') {
@@ -3076,11 +3497,25 @@ function initReadingProgress() {
     bar.setAttribute('aria-hidden', 'true');
     document.body.appendChild(bar);
   }
-  const supportsScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
-  if (!supportsScrollTimeline) {
-    window.addEventListener('scroll', updateReadingProgress, { passive: true });
-    window.addEventListener('resize', updateReadingProgress, { passive: true });
+  if (!usesNativeScrollTimeline()) {
+    attachReadingProgressListeners();
   }
+  try {
+    if (window.matchMedia) {
+      const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onMotionChange = () => {
+        if (!usesNativeScrollTimeline()) {
+          attachReadingProgressListeners();
+        }
+        updateReadingProgress();
+      };
+      if (typeof mql.addEventListener === 'function') {
+        mql.addEventListener('change', onMotionChange);
+      } else if (typeof mql.addListener === 'function') {
+        mql.addListener(onMotionChange);
+      }
+    }
+  } catch (e) {}
   updateReadingProgress();
 }
 
@@ -3094,8 +3529,7 @@ function updateReadingProgress() {
     return;
   }
   bar.classList.add('active');
-  const supportsScrollTimeline = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', 'scroll()');
-  if (supportsScrollTimeline) {
+  if (usesNativeScrollTimeline()) {
     bar.style.transform = '';
     return;
   }
@@ -3152,14 +3586,17 @@ function renderArticlePagerHtml(type, currentId) {
   `;
 }
 
+let activeLightboxTrigger = null;
+
 function openPortraitLightbox(char, triggerEl = null) {
   if (!char || !char.isImage || !char.avatar || !document.body) return;
   closePortraitLightbox();
 
+  activeLightboxTrigger = triggerEl || document.activeElement || null;
   const rawAvatar = String(char.avatar);
-  const localMatch = rawAvatar.match(/^assets\/(valentin|gusev|gey-himbiovech|jesse)\.jpg$/i);
-  const pictureHtml = localMatch
-    ? `<picture><source srcset="${escapeHtml(assetUrl(`assets/${localMatch[1]}.webp`))}" type="image/webp"><img src="${escapeHtml(assetUrl(rawAvatar))}" alt="${escapeHtml(char.name)}" class="lightbox-img"></picture>`
+  const slug = getLocalPortraitSlug(rawAvatar);
+  const pictureHtml = slug
+    ? `<picture><source srcset="${escapeHtml(assetUrl(`assets/${slug}.webp`))}" type="image/webp"><img src="${escapeHtml(assetUrl(rawAvatar))}" alt="${escapeHtml(char.name)}" class="lightbox-img"></picture>`
     : `<img src="${escapeHtml(assetUrl(rawAvatar))}" alt="${escapeHtml(char.name)}" class="lightbox-img">`;
 
   const statusCls = getStatusClass(char.status);
@@ -3189,20 +3626,33 @@ function openPortraitLightbox(char, triggerEl = null) {
   openNativeDialog(dialog);
 
   const closeBtn = dialog.querySelector('#closeLightboxBtn');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closePortraitLightbox);
+  if (closeBtn && !supportsNativeInvokerCommands()) {
+    closeBtn.addEventListener('click', (e) => {
+      if (e && e.defaultPrevented) return;
+      closePortraitLightbox();
+    });
   }
   dialog.addEventListener('close', () => {
+    const returnTarget = activeLightboxTrigger;
+    activeLightboxTrigger = null;
     if (typeof dialog.remove === 'function') dialog.remove();
+    if (returnTarget && returnTarget.isConnected !== false && typeof returnTarget.focus === 'function') {
+      try { returnTarget.focus({ preventScroll: true }); } catch (e) {}
+    }
   });
 }
 
 function closePortraitLightbox() {
   const existing = document.getElementById('portraitLightboxModal');
   if (existing) {
+    const returnTarget = activeLightboxTrigger;
+    activeLightboxTrigger = null;
     closeNativeDialog(existing);
     if (existing.parentNode && typeof existing.remove === 'function') {
       existing.remove();
+    }
+    if (returnTarget && returnTarget.isConnected !== false && typeof returnTarget.focus === 'function') {
+      try { returnTarget.focus({ preventScroll: true }); } catch (e) {}
     }
   }
 }
@@ -3269,11 +3719,7 @@ function ensureWikiPreviewPopover() {
     pop.id = 'wikiPreviewPopover';
     pop.className = 'wiki-preview-popover';
     pop.setAttribute('role', 'tooltip');
-    try {
-      pop.setAttribute('popover', 'hint');
-    } catch (e) {
-      pop.setAttribute('popover', 'manual');
-    }
+    pop.setAttribute('popover', 'hint');
     pop.addEventListener('mouseenter', () => {
       clearTimeout(previewHideTimer);
     });
@@ -3317,11 +3763,12 @@ function showWikiPreviewPopover(anchorEl, routeStr) {
   if (supportsAnchorPos) {
     anchorEl.classList.add('wiki-preview-anchor-active');
     pop.classList.add('uses-anchor-pos');
-    pop.classList.remove('above');
+    pop.classList.remove('uses-js-pos', 'above');
     pop.style.left = '';
     pop.style.top = '';
   } else if (typeof anchorEl.getBoundingClientRect === 'function') {
     pop.classList.remove('uses-anchor-pos');
+    pop.classList.add('uses-js-pos');
     const rect = anchorEl.getBoundingClientRect();
     const popWidth = 320;
     const viewportW = window.innerWidth || 1024;

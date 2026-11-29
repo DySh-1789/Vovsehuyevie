@@ -1463,6 +1463,102 @@ async function runTier1Tests(reporter) {
   }
   reporter.endTest();
 
+  reporter.startTest('MWG v1.0.2 CSS: popover anti-flash guard, anchor-positioned tab underlines, teaser masks, and hovercard JS fallback reset');
+  try {
+    const css = getCSSContent();
+    assert.includes(css, '@supports not selector(:popover-open)', 'CSS must hide closed popovers before polyfill/support');
+    assert.includes(css, 'inset-inline-start: anchor(self-start);', 'Sliding underline must use logical anchor(self-start)');
+    assert.includes(css, 'inset-inline-end: anchor(self-end);', 'Sliding underline must use logical anchor(self-end)');
+    assert.includes(css, 'mask-image: linear-gradient(to top, transparent, black', 'Teaser cards must use line-sized CSS mask-image');
+    assert.equal(/-webkit-mask-image\s*:/i.test(css), false, 'Must not include legacy -webkit-mask-image declarations');
+    assert.includes(css, '.wiki-preview-popover.uses-js-pos', 'Hovercard JS fallback must reset UA popover inset/margin');
+  } catch (e) {
+    if (e.name !== 'AssertionError') throw e;
+  }
+  reporter.endTest();
+
+  reporter.startTest('MWG v1.0.2 Dialog & Tabs: level-1 modal headings, focusgroup tablist, hidden="until-found", and keyboard tab switching');
+  try {
+    const env = createBrowserEnvironment();
+    const searchTitle = env.document.getElementById('searchModalTitle');
+    const archTitle = env.document.getElementById('archModalTitle');
+    assert.equal(searchTitle && searchTitle.tagName, 'H1', 'Search modal heading must be level-1 <h1>');
+    assert.equal(archTitle && archTitle.tagName, 'H1', 'Architecture modal heading must be level-1 <h1>');
+
+    const tablist = env.document.querySelector('.arch-modal-box .modal-tabs');
+    assert.equal(tablist.getAttribute('focusgroup'), 'tablist nomemory', 'Tablist must declare focusgroup="tablist nomemory"');
+
+    const charTab = env.document.getElementById('archTabBtnCharacter');
+    const facTab = env.document.getElementById('archTabBtnFaction');
+    const facPanel = env.document.getElementById('archTabFaction');
+    assert.equal(facPanel.getAttribute('hidden'), 'until-found', 'Inactive tabpanel should use hidden="until-found"');
+
+    charTab.dispatchEvent({ type: 'keydown', key: 'ArrowRight', preventDefault: () => {} });
+    assert.equal(facTab.getAttribute('aria-selected'), 'true', 'ArrowRight on tab must activate next tab');
+    assert.equal(facPanel.hasAttribute('hidden'), false, 'Active tabpanel must remove hidden attribute');
+  } catch (e) {
+    if (e.name !== 'AssertionError') throw e;
+  }
+  reporter.endTest();
+
+  reporter.startTest('MWG v1.0.2 Card Context Menu & Graph ?focus= deep-linking');
+  try {
+    const env = createBrowserEnvironment();
+    const menuBtn = env.document.querySelector('.wiki-card .card-menu-btn');
+    assert.ok(menuBtn, 'Cards must expose an always-visible context menu trigger button');
+    assert.equal(menuBtn.getAttribute('aria-haspopup'), 'menu', 'Menu trigger must declare aria-haspopup="menu"');
+    const targetId = menuBtn.getAttribute('popovertarget');
+    const menuEl = env.document.getElementById(targetId);
+    assert.ok(menuEl, 'Card context menu popover element must exist');
+    assert.equal(menuEl.getAttribute('popover'), 'auto', 'Card context menu must use popover="auto"');
+
+    env.navigate('graph?focus=gusev-ferangiy');
+    const detailPanel = env.document.getElementById('graphDetailPanel');
+    assert.ok(detailPanel, '#graphDetailPanel must exist');
+    assert.includes(detailPanel.textContent, 'Гусев Ферангий', 'graph?focus=<id> must pre-select requested character');
+  } catch (e) {
+    if (e.name !== 'AssertionError') throw e;
+  }
+  reporter.endTest();
+
+  reporter.startTest('Bugfix regressions: cross-tab storage theme sync, 404 breadcrumbs, unified v2.7, accurate OG dims & 512px PWA icon');
+  try {
+    const env = createBrowserEnvironment();
+    assert.equal(env.eval('STATE.data.version'), '2.7', 'Dataset version must match v2.7');
+
+    // Cross-tab storage sync invalidates safeStorage._memory cache
+    env.eval(`safeStorage.setItem('wiki_theme', 'dark')`);
+    env.window.dispatchEvent({ type: 'storage', key: 'wiki_theme', newValue: 'light' });
+    assert.equal(env.document.documentElement.getAttribute('data-theme'), 'light', 'Cross-tab storage event must update theme');
+
+    // Missing character updates breadcrumbs cleanly
+    env.navigate('character/non-existent-id');
+    const crumbs = env.document.getElementById('wikiBreadcrumbs');
+    assert.includes(crumbs.textContent, 'Не найдено', 'Missing character must update breadcrumbs');
+
+    // Search options do not nest interactive <a> inside role="option"
+    env.eval(`document.getElementById('openSearchBtn').click()`);
+    const nestedOptionLink = env.document.querySelector('#searchResultsList [role="option"] a');
+    assert.equal(nestedOptionLink, null, 'Search role="option" must not nest interactive <a> descendants');
+
+    // Accurate per-character OG image dimensions and Person JSON-LD
+    const fs = require('fs');
+    const path = require('path');
+    const jesseHtml = fs.readFileSync(path.resolve(__dirname, '..', 'character/jesse-pinkman/index.html'), 'utf8');
+    assert.includes(jesseHtml, 'property="og:image:width" content="953"', 'Jesse page must declare exact og:image:width 953');
+    assert.includes(jesseHtml, 'property="og:image:height" content="1024"', 'Jesse page must declare exact og:image:height 1024');
+    assert.includes(jesseHtml, '"@type":"Person"', 'Character ProfilePage JSON-LD must include Person mainEntity');
+
+    // 512x512 PWA icon exists and manifest separates any/maskable
+    assert.ok(fileExists('assets/favicon-512.png'), 'assets/favicon-512.png must exist');
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
+    assert.ok(manifest.icons.some(i => i.sizes === '512x512' && i.purpose === 'any'), 'Manifest must include 512x512 any icon');
+    assert.equal(manifest.icons.some(i => i.purpose === 'any maskable'), false, 'Manifest must not combine any maskable');
+  } catch (e) {
+    if (e.name !== 'AssertionError') throw e;
+  }
+  reporter.endTest();
+
   reporter.endSuite();
 }
 

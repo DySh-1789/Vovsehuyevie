@@ -12,6 +12,7 @@ const PRECACHE_PATHS = [
   'manifest.webmanifest',
   'assets/favicon-32.png',
   'assets/favicon-192.png',
+  'assets/favicon-512.png',
   'assets/apple-touch-icon.png',
   'assets/valentin-thumb.webp',
   'assets/valentin.webp',
@@ -20,11 +21,7 @@ const PRECACHE_PATHS = [
   'assets/gey-himbiovech-thumb.webp',
   'assets/gey-himbiovech.webp',
   'assets/jesse-thumb.webp',
-  'assets/jesse.webp',
-  'assets/valentin.jpg',
-  'assets/gusev.jpg',
-  'assets/gey-himbiovech.jpg',
-  'assets/jesse.jpg'
+  'assets/jesse.webp'
 ];
 
 self.addEventListener('install', (event) => {
@@ -80,7 +77,12 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches.match(request).then((cached) => {
             if (cached) return cached;
-            return caches.match(new URL('', self.registration.scope).toString());
+            return caches.match(new URL('', self.registration.scope).toString())
+              .then((homeCached) => homeCached || new Response('Offline', {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+              }));
           })
         )
     );
@@ -98,7 +100,10 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response('', {
+          status: 503,
+          statusText: 'Offline'
+        }));
 
       return cached || networkFetch;
     })

@@ -242,12 +242,10 @@ a:hover {
   scroll-margin-top: 84px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Предотвращаем мелькание закрытых [popover] в браузерах без нативного :popover-open (MWG v1.0.2) */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open):not(.visible) {
+    display: none;
   }
 }
 
@@ -324,6 +322,7 @@ a.logo-area:hover {
 }
 
 .main-nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -335,6 +334,7 @@ a.logo-area:hover {
   gap: 6px;
   background: transparent;
   border: none;
+  border-block-end: 2px solid transparent;
   padding: 8px 12px;
   font-size: 13.5px;
   font-weight: 500;
@@ -357,6 +357,37 @@ a.logo-area:hover {
   color: var(--accent-text);
   background-color: var(--bg-tertiary);
   font-weight: 600;
+  anchor-name: --wiki-nav-active;
+}
+
+/* Anchor-positioned sliding underline (MWG v1.0.2: css.types.anchor Baseline Newly available) */
+@supports (position-anchor: --wiki-nav-active) and (inset-inline-start: anchor(self-start)) {
+  .main-nav::before {
+    content: '';
+    position: absolute;
+    position-anchor: --wiki-nav-active;
+    inset-block-start: calc(anchor(self-end) - 2px);
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    border-block-end: 2px solid var(--accent-primary);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .main-nav::before {
+      transition: inset 0.2s ease;
+    }
+  }
+}
+
+@supports not ((position-anchor: --wiki-nav-active) and (inset-inline-start: anchor(self-start))) {
+  .main-nav::before {
+    content: none;
+  }
+
+  .main-nav .nav-btn.active {
+    border-block-end-color: var(--accent-primary);
+  }
 }
 
 .header-actions {
@@ -880,6 +911,124 @@ button.search-trigger {
   right: 12px;
 }
 
+/* Card Context Menu (MWG v1.0.2: right-click + always-visible >= 24x24 button) */
+.menu-anchor {
+  position: fixed;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+.card-menu-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card-menu-btn:hover,
+.card-menu-btn[aria-expanded="true"] {
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+  background: var(--bg-tertiary);
+}
+
+.card-context-menu {
+  position: fixed;
+  min-inline-size: 196px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 340;
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+}
+
+.card-context-menu.uses-js-pos {
+  inset: auto;
+  margin: 0;
+}
+
+.card-context-menu:is(:popover-open, .\:popover-open, .visible) {
+  display: block;
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+@starting-style {
+  .card-context-menu:is(:popover-open, .visible) {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-context-menu {
+    transition: opacity 0.14s ease, transform 0.14s ease, display 0.14s, overlay 0.14s;
+    transition-behavior: allow-discrete;
+  }
+}
+
+@supports (position-area: block-end) and (anchor-name: --a) {
+  .card-context-menu {
+    margin: 4px 0;
+    inset: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block;
+  }
+
+  .card-context-menu[data-source="button" i] {
+    position-area: block-end span-inline-start;
+  }
+}
+
+.card-context-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-block-size: 32px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.card-context-menu-item:hover,
+.card-context-menu-item:focus-visible {
+  background: var(--bg-tertiary);
+  color: var(--accent-text);
+}
+
 .status-active, .status-жив {
   background: var(--status-active-bg);
   color: var(--status-active-text);
@@ -943,16 +1092,16 @@ button.search-trigger {
   font-family: var(--font-mono);
 }
 
+/* Teaser fade via line-sized CSS mask (MWG v1.0.2: teaser guide, no overlay, no -webkit-mask-image) */
 .card-overview {
   font-size: 13.5px;
   color: var(--text-secondary);
   line-height: 1.5;
   margin-bottom: 16px;
   flex: 1;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  max-block-size: 4.5lh;
+  overflow: clip;
+  mask-image: linear-gradient(to top, transparent, black 1.3lh);
 }
 
 .card-meta-pills {
@@ -1636,6 +1785,11 @@ a.status-stamp-other:focus-visible {
 }
 
 .section-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-muted);
@@ -2403,9 +2557,11 @@ mark.search-highlight {
   letter-spacing: 1px;
 }
 
+.modal-header h1.modal-dialog-title,
 .modal-header h3 {
   font-family: var(--font-heading);
   font-size: 19px;
+  font-weight: 700;
   color: var(--text-primary);
   margin: 0;
 }
@@ -2413,6 +2569,8 @@ mark.search-highlight {
 .modal-close-btn {
   background: transparent;
   border: none;
+  min-inline-size: 28px;
+  min-block-size: 28px;
   font-size: 24px;
   color: var(--text-muted);
   cursor: pointer;
@@ -2424,6 +2582,7 @@ mark.search-highlight {
 }
 
 .modal-tabs {
+  position: relative;
   display: flex;
   background-color: var(--bg-tertiary);
   border-bottom: 1px solid var(--border-color);
@@ -2433,15 +2592,17 @@ mark.search-highlight {
 }
 
 .modal-tab {
+  position: relative;
   background: transparent;
   border: none;
+  border-block-end: 2px solid transparent;
   padding: 10px 16px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
   white-space: nowrap;
+  flex: none;
   font-family: var(--font-body);
 }
 
@@ -2449,9 +2610,41 @@ mark.search-highlight {
   color: var(--text-primary);
 }
 
+.modal-tab[aria-selected="true"],
 .modal-tab.active {
   color: var(--accent-text);
-  border-bottom-color: var(--accent-primary);
+  anchor-name: --arch-tab-active;
+}
+
+/* Anchor-positioned sliding underline for modal tabs (MWG v1.0.2) */
+@supports (position-anchor: --arch-tab-active) and (inset-inline-start: anchor(self-start)) {
+  .modal-tabs::before {
+    content: '';
+    position: absolute;
+    position-anchor: --arch-tab-active;
+    inset-block-start: calc(anchor(self-end) - 2px);
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    border-block-end: 2px solid var(--accent-primary);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .modal-tabs::before {
+      transition: inset 0.2s ease;
+    }
+  }
+}
+
+@supports not ((position-anchor: --arch-tab-active) and (inset-inline-start: anchor(self-start))) {
+  .modal-tabs::before {
+    content: none;
+  }
+
+  .modal-tab[aria-selected="true"],
+  .modal-tab.active {
+    border-block-end-color: var(--accent-primary);
+  }
 }
 
 .arch-modal-body {
@@ -2460,7 +2653,14 @@ mark.search-highlight {
   flex: 1;
 }
 
-.arch-tab-panel.hidden {
+/* No padding/margin/border on tabpanel itself so hidden="until-found" renders no empty strip */
+.arch-tab-panel {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.arch-tab-panel.hidden:not([hidden="until-found"]) {
   display: none;
 }
 
@@ -2472,6 +2672,7 @@ mark.search-highlight {
   margin-bottom: 20px;
 }
 
+.arch-intro-card h2,
 .arch-intro-card h4 {
   font-family: var(--font-heading);
   font-size: 16px;
@@ -2484,6 +2685,36 @@ mark.search-highlight {
   font-size: 13px;
   line-height: 1.55;
   margin: 0;
+}
+
+/* Copy button status bubble (always in a11y tree via opacity, not display:none) */
+.copy-action-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-status-tip {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--status-active-text);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.copy-status-tip:not(:empty) {
+  opacity: 1;
+}
+
+.search-res-title-text {
+  color: inherit;
+}
+
+.search-res-arrow {
+  color: var(--text-muted);
+  font-size: 13px;
+  flex-shrink: 0;
 }
 
 .arch-plan-grid {
@@ -3029,6 +3260,11 @@ a.pager-link:hover {
   transform: translateY(6px);
 }
 
+.wiki-preview-popover.uses-js-pos {
+  inset: auto;
+  margin: 0;
+}
+
 .wiki-preview-popover:not([popover]) {
   display: none;
 }
@@ -3137,10 +3373,9 @@ a.pager-link:hover {
   line-height: 1.45;
   color: var(--text-secondary);
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  max-block-size: 4.35lh;
+  overflow: clip;
+  mask-image: linear-gradient(to top, transparent, black 1.2lh);
 }
 
 /* Directory Quick-Filter Chips & Reset Bar */
@@ -3554,6 +3789,8 @@ a.pager-link:hover {
   .lightbox-box,
   .wiki-toast,
   .wiki-preview-popover,
+  .card-menu-btn,
+  .card-context-menu,
   .back-to-top-btn,
   .pager-link,
   .episode-card {
@@ -3604,7 +3841,9 @@ a.pager-link:hover {
   .back-to-top-btn,
   .reading-progress-bar,
   .wiki-preview-popover,
-  .wiki-toast-region {
+  .wiki-toast-region,
+  .card-menu-btn,
+  .card-context-menu {
     display: none !important;
   }
 

@@ -24,7 +24,14 @@ const { createBrowserEnvironment } = require('../tests/test_harness');
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SITE_ORIGIN = 'https://dysh-1789.github.io/Vovsehuyevie';
 const DATA_VERSION = '2.7';
-const LASTMOD = '2026-11-21';
+const LASTMOD = '2026-11-28';
+
+const OG_IMAGE_DIMENSIONS = {
+  'assets/valentin.jpg': { width: 1024, height: 649 },
+  'assets/gusev.jpg': { width: 1024, height: 692 },
+  'assets/gey-himbiovech.jpg': { width: 1024, height: 601 },
+  'assets/jesse.jpg': { width: 953, height: 1024 }
+};
 
 const FAVICON_SVG_DATA = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚗️</text></svg>";
 
@@ -54,68 +61,75 @@ function renderArchModalHtml() {
       <div class="modal-header">
         <div class="modal-header-info">
           <div class="modal-badge">📐 Архитектура вики-статьи</div>
-          <h3 id="archModalTitle">Пошаговый план структуры статьи</h3>
+          <h1 id="archModalTitle" class="modal-dialog-title">Пошаговый план структуры статьи</h1>
         </div>
         <button type="button" class="modal-close-btn" id="closeArchModalBtn" command="close" commandfor="architectureModal" title="Закрыть" aria-label="Закрыть модальное окно">&times;</button>
       </div>
 
-      <div class="modal-tabs" role="tablist" aria-label="Выбор типа статьи">
-        <button type="button" class="modal-tab active" data-arch-tab="character" role="tab" aria-selected="true" aria-controls="archTabCharacter">👤 План персонажа (20 пунктов)</button>
-        <button type="button" class="modal-tab" data-arch-tab="faction" role="tab" aria-selected="false" aria-controls="archTabFaction">🏛️ План группировки (8 пунктов)</button>
+      <div class="modal-tabs" role="tablist" focusgroup="tablist nomemory" aria-label="Выбор типа статьи">
+        <button type="button" id="archTabBtnCharacter" class="modal-tab active" data-arch-tab="character" role="tab" aria-selected="true" tabindex="0" focusgroupstart>👤 План персонажа (20 пунктов)</button>
+        <button type="button" id="archTabBtnFaction" class="modal-tab" data-arch-tab="faction" role="tab" aria-selected="false" tabindex="-1">🏛️ План группировки (8 пунктов)</button>
       </div>
 
       <div class="arch-modal-body">
-        <div class="arch-tab-panel" id="archTabCharacter" role="tabpanel">
-          <div class="arch-intro-card">
-            <h4>Каноничный пошаговый план статьи о персонаже</h4>
-            <p>Простая и приземлённая структура: от шапки инфобокса до финальных категорий статьи.</p>
-          </div>
-          <div class="arch-plan-grid">
-            <div class="arch-plan-item"><span class="arch-plan-num">1</span><div class="arch-plan-content"><div class="arch-plan-title">Аватар</div><div class="arch-plan-desc">Фото героя из архива (JPG/WebP) или тематический эмодзи в инфобоксе.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">2</span><div class="arch-plan-content"><div class="arch-plan-title">Имя персонажа</div><div class="arch-plan-desc">Общеизвестное имя персонажа и заголовок статьи (например, Валентин Белинский).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">3</span><div class="arch-plan-content"><div class="arch-plan-title">Полное имя</div><div class="arch-plan-desc">Паспортное ФИО (например, Валентин "Белый" Белинский Агафонович).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">4</span><div class="arch-plan-content"><div class="arch-plan-title">Псевдонимы и клички</div><div class="arch-plan-desc">Криминальные клички, прозвища и обращения героев (Хуйзенберг, Свояк, Дорогой).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">5</span><div class="arch-plan-content"><div class="arch-plan-title">Статус</div><div class="arch-plan-desc">Текущее положение (Жив / Мёртв / Отбывает срок) со штампом в верхнем правом углу статьи.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">6</span><div class="arch-plan-content"><div class="arch-plan-title">Род деятельности</div><div class="arch-plan-desc">Основная профессия (варщик мефедрона, учитель, адвокат, опер ОБН).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">7</span><div class="arch-plan-content"><div class="arch-plan-title">Дата и место рождения</div><div class="arch-plan-desc">Точная дата рождения и родной город героя (г. Подзалупинск).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">8</span><div class="arch-plan-content"><div class="arch-plan-title">Судьба</div><div class="arch-plan-desc">Дата, место и причина смерти персонажа (если персонаж мёртв).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">9</span><div class="arch-plan-content"><div class="arch-plan-title">Личная жизнь</div><div class="arch-plan-desc">Семейное положение, дети, каноничный адрес проживания и ориентация.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">10</span><div class="arch-plan-content"><div class="arch-plan-title">Появления в сериале</div><div class="arch-plan-desc">Хронология эпизодов: первое появление («Пилот»), последнее («Хуелина»), фильм («Путь розового?»).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">11</span><div class="arch-plan-content"><div class="arch-plan-title">Принадлежность</div><div class="arch-plan-desc">Группировка, организация или картель (Наркоимперия Хуйзенберга, ОБН и др.).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">12</span><div class="arch-plan-content"><div class="arch-plan-title">Арсенал и навыки</div><div class="arch-plan-desc">Оружие, химический гений, турели в багажнике, знание лазеек в законе.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">13</span><div class="arch-plan-content"><div class="arch-plan-title">Исполнитель роли</div><div class="arch-plan-desc">Актёр или создатель, сыгравший роль в сериале (Родион Маракулин и др.).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">14</span><div class="arch-plan-content"><div class="arch-plan-title">Коронная цитата</div><div class="arch-plan-desc">Главная узнаваемая фраза («Я не в пизде Скулер, я и есть пизда Скулер»).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">15</span><div class="arch-plan-content"><div class="arch-plan-title">Общие сведения</div><div class="arch-plan-desc">Краткий синопсис о роли персонажа в сюжете Подзалупинска.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">16</span><div class="arch-plan-content"><div class="arch-plan-title">Биография</div><div class="arch-plan-desc">Подробная хроника жизни, разбитая на абзацы по ключевым сериям сериала.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">17</span><div class="arch-plan-content"><div class="arch-plan-title">Личность и характер</div><div class="arch-plan-desc">Психологический портрет, повадки, привычки и моральные ориентиры.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">18</span><div class="arch-plan-content"><div class="arch-plan-title">Связи и отношения</div><div class="arch-plan-desc">Взаимоотношения с персонажами: напарник, свояк, адвокат, враг, любовник, убийца.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">19</span><div class="arch-plan-content"><div class="arch-plan-title">Интересные факты</div><div class="arch-plan-desc">Детали съёмок, пасхалки, скрытые детали сюжета и лора.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">20</span><div class="arch-plan-content"><div class="arch-plan-title">Категории</div><div class="arch-plan-desc">Энциклопедические теги классификации для удобной навигации по вики.</div></div></div>
+        <div class="arch-tab-panel" id="archTabCharacter" role="tabpanel" aria-labelledby="archTabBtnCharacter" tabindex="0">
+          <div class="arch-tab-panel-inner">
+            <div class="arch-intro-card">
+              <h2>Каноничный пошаговый план статьи о персонаже</h2>
+              <p>Простая и приземлённая структура: от шапки инфобокса до финальных категорий статьи.</p>
+            </div>
+            <div class="arch-plan-grid">
+              <div class="arch-plan-item"><span class="arch-plan-num">1</span><div class="arch-plan-content"><div class="arch-plan-title">Аватар</div><div class="arch-plan-desc">Фото героя из архива (JPG/WebP) или тематический эмодзи в инфобоксе.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">2</span><div class="arch-plan-content"><div class="arch-plan-title">Имя персонажа</div><div class="arch-plan-desc">Общеизвестное имя персонажа и заголовок статьи (например, Валентин Белинский).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">3</span><div class="arch-plan-content"><div class="arch-plan-title">Полное имя</div><div class="arch-plan-desc">Паспортное ФИО (например, Валентин "Белый" Белинский Агафонович).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">4</span><div class="arch-plan-content"><div class="arch-plan-title">Псевдонимы и клички</div><div class="arch-plan-desc">Криминальные клички, прозвища и обращения героев (Хуйзенберг, Свояк, Дорогой).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">5</span><div class="arch-plan-content"><div class="arch-plan-title">Статус</div><div class="arch-plan-desc">Текущее положение (Жив / Мёртв / Отбывает срок) со штампом в верхнем правом углу статьи.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">6</span><div class="arch-plan-content"><div class="arch-plan-title">Род деятельности</div><div class="arch-plan-desc">Основная профессия (варщик мефедрона, учитель, адвокат, опер ОБН).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">7</span><div class="arch-plan-content"><div class="arch-plan-title">Дата и место рождения</div><div class="arch-plan-desc">Точная дата рождения и родной город героя (г. Подзалупинск).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">8</span><div class="arch-plan-content"><div class="arch-plan-title">Судьба</div><div class="arch-plan-desc">Дата, место и причина смерти персонажа (если персонаж мёртв).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">9</span><div class="arch-plan-content"><div class="arch-plan-title">Личная жизнь</div><div class="arch-plan-desc">Семейное положение, дети, каноничный адрес проживания и ориентация.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">10</span><div class="arch-plan-content"><div class="arch-plan-title">Появления в сериале</div><div class="arch-plan-desc">Хронология эпизодов: первое появление («Пилот»), последнее («Хуелина»), фильм («Путь розового?»).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">11</span><div class="arch-plan-content"><div class="arch-plan-title">Принадлежность</div><div class="arch-plan-desc">Группировка, организация или картель (Наркоимперия Хуйзенберга, ОБН и др.).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">12</span><div class="arch-plan-content"><div class="arch-plan-title">Арсенал и навыки</div><div class="arch-plan-desc">Оружие, химический гений, турели в багажнике, знание лазеек в законе.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">13</span><div class="arch-plan-content"><div class="arch-plan-title">Исполнитель роли</div><div class="arch-plan-desc">Актёр или создатель, сыгравший роль в сериале (Родион Маракулин и др.).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">14</span><div class="arch-plan-content"><div class="arch-plan-title">Коронная цитата</div><div class="arch-plan-desc">Главная узнаваемая фраза («Я не в пизде Скулер, я и есть пизда Скулер»).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">15</span><div class="arch-plan-content"><div class="arch-plan-title">Общие сведения</div><div class="arch-plan-desc">Краткий синопсис о роли персонажа в сюжете Подзалупинска.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">16</span><div class="arch-plan-content"><div class="arch-plan-title">Биография</div><div class="arch-plan-desc">Подробная хроника жизни, разбитая на абзацы по ключевым сериям сериала.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">17</span><div class="arch-plan-content"><div class="arch-plan-title">Личность и характер</div><div class="arch-plan-desc">Психологический портрет, повадки, привычки и моральные ориентиры.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">18</span><div class="arch-plan-content"><div class="arch-plan-title">Связи и отношения</div><div class="arch-plan-desc">Взаимоотношения с персонажами: напарник, свояк, адвокат, враг, любовник, убийца.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">19</span><div class="arch-plan-content"><div class="arch-plan-title">Интересные факты</div><div class="arch-plan-desc">Детали съёмок, пасхалки, скрытые детали сюжета и лора.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">20</span><div class="arch-plan-content"><div class="arch-plan-title">Категории</div><div class="arch-plan-desc">Энциклопедические теги классификации для удобной навигации по вики.</div></div></div>
+            </div>
           </div>
         </div>
 
-        <div class="arch-tab-panel hidden" id="archTabFaction" role="tabpanel">
-          <div class="arch-intro-card">
-            <h4>Каноничный пошаговый план статьи об организации / группировке</h4>
-            <p>Чёткая 8-шаговая структура описания синдикатов, картелей и правоохранительных органов.</p>
-          </div>
-          <div class="arch-plan-grid">
-            <div class="arch-plan-item"><span class="arch-plan-num">1</span><div class="arch-plan-content"><div class="arch-plan-title">Название</div><div class="arch-plan-desc">Официальное наименование организации или синдиката.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">2</span><div class="arch-plan-content"><div class="arch-plan-title">Лидер</div><div class="arch-plan-desc">Текущий или исторический главарь группировки.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">3</span><div class="arch-plan-content"><div class="arch-plan-title">Тип</div><div class="arch-plan-desc">Классификация (наркокартель, спецслужба, фастфуд-прикрытие, уличная банда).</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">4</span><div class="arch-plan-content"><div class="arch-plan-title">Штаб-квартира</div><div class="arch-plan-desc">База операций, лаборатория или штаб в Подзалупинске.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">5</span><div class="arch-plan-content"><div class="arch-plan-title">Девиз</div><div class="arch-plan-desc">Официальный или негласный лозунг организации.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">6</span><div class="arch-plan-content"><div class="arch-plan-title">Деятельность и цели</div><div class="arch-plan-desc">Профиль операций, криминальные схемы и основные цели группировки.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">7</span><div class="arch-plan-content"><div class="arch-plan-title">История основания</div><div class="arch-plan-desc">Зарождение, ключевые войны за влияние, расцвет и крах синдиката.</div></div></div>
-            <div class="arch-plan-item"><span class="arch-plan-num">8</span><div class="arch-plan-content"><div class="arch-plan-title">Известные участники</div><div class="arch-plan-desc">Карточки причастных персонажей, входящих в состав организации.</div></div></div>
+        <div class="arch-tab-panel hidden" id="archTabFaction" role="tabpanel" aria-labelledby="archTabBtnFaction" hidden="until-found">
+          <div class="arch-tab-panel-inner">
+            <div class="arch-intro-card">
+              <h2>Каноничный пошаговый план статьи об организации / группировке</h2>
+              <p>Чёткая 8-шаговая структура описания синдикатов, картелей и правоохранительных органов.</p>
+            </div>
+            <div class="arch-plan-grid">
+              <div class="arch-plan-item"><span class="arch-plan-num">1</span><div class="arch-plan-content"><div class="arch-plan-title">Название</div><div class="arch-plan-desc">Официальное наименование организации или синдиката.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">2</span><div class="arch-plan-content"><div class="arch-plan-title">Лидер</div><div class="arch-plan-desc">Текущий или исторический главарь группировки.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">3</span><div class="arch-plan-content"><div class="arch-plan-title">Тип</div><div class="arch-plan-desc">Классификация (наркокартель, спецслужба, фастфуд-прикрытие, уличная банда).</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">4</span><div class="arch-plan-content"><div class="arch-plan-title">Штаб-квартира</div><div class="arch-plan-desc">База операций, лаборатория или штаб в Подзалупинске.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">5</span><div class="arch-plan-content"><div class="arch-plan-title">Девиз</div><div class="arch-plan-desc">Официальный или негласный лозунг организации.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">6</span><div class="arch-plan-content"><div class="arch-plan-title">Деятельность и цели</div><div class="arch-plan-desc">Профиль операций, криминальные схемы и основные цели группировки.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">7</span><div class="arch-plan-content"><div class="arch-plan-title">История основания</div><div class="arch-plan-desc">Зарождение, ключевые войны за влияние, расцвет и крах синдиката.</div></div></div>
+              <div class="arch-plan-item"><span class="arch-plan-num">8</span><div class="arch-plan-content"><div class="arch-plan-title">Известные участники</div><div class="arch-plan-desc">Карточки причастных персонажей, входящих в состав организации.</div></div></div>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="copyArchPlanBtn">
-          <span class="btn-icon">📋</span> Скопировать план
-        </button>
+        <span class="copy-action-wrap">
+          <button type="button" class="btn btn-secondary" id="copyArchPlanBtn">
+            <span class="btn-icon" aria-hidden="true">📋</span> Скопировать план
+          </button>
+          <span class="copy-status-tip" id="copyArchPlanStatus" role="status"></span>
+        </span>
         <button type="button" class="btn btn-primary" id="closeArchModalBtn2" command="close" commandfor="architectureModal">Понятно, закрыть</button>
       </div>
     </div>
@@ -146,8 +160,7 @@ function buildShellHtml(spec, stats, preRendered = null) {
     }
   </script>` : '';
 
-  const structuredData = is404 ? '' : `
-  <script type="application/ld+json">${JSON.stringify({
+  const schemaObj = {
     '@context': 'https://schema.org',
     '@type': spec.schemaType || 'WebPage',
     name: spec.title,
@@ -159,9 +172,17 @@ function buildShellHtml(spec, stats, preRendered = null) {
       name: 'Во Все Хуёвые — Википедия',
       url: `${SITE_ORIGIN}/`
     }
-  }).replace(/<\//g, '<\\/')}</script>`;
+  };
+  if (spec.mainEntity) {
+    schemaObj.mainEntity = spec.mainEntity;
+  }
 
-  const ogImage = spec.ogImage || `${SITE_ORIGIN}/assets/valentin.jpg`;
+  const structuredData = is404 ? '' : `
+  <script type="application/ld+json">${JSON.stringify(schemaObj).replace(/<\//g, '<\\/')}</script>`;
+
+  const ogImageRel = spec.ogImageRel || 'assets/valentin.jpg';
+  const ogImage = `${SITE_ORIGIN}/${ogImageRel}`;
+  const ogDims = OG_IMAGE_DIMENSIONS[ogImageRel] || OG_IMAGE_DIMENSIONS['assets/valentin.jpg'];
   const breadcrumbsHtml = preRendered ? preRendered.breadcrumbsHtml : `<a href="${escapeHtml(homeHref)}">Вики</a><span class="bc-sep">/</span><span class="bc-current">${escapeHtml(spec.breadcrumbLabel || 'Главная')}</span>`;
   const viewportHtml = preRendered ? preRendered.viewportHtml : '';
 
@@ -188,8 +209,8 @@ function buildShellHtml(spec, stats, preRendered = null) {
   <meta property="og:description" content="${escapeHtml(spec.description)}">
   <meta property="og:url" content="${escapeHtml(spec.canonicalUrl)}">
   <meta property="og:image" content="${escapeHtml(ogImage)}">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="649">
+  <meta property="og:image:width" content="${ogDims.width}">
+  <meta property="og:image:height" content="${ogDims.height}">
   <meta property="og:locale" content="ru_RU">
 
   <!-- Twitter Card -->
@@ -270,7 +291,7 @@ ${navItems.map(item => {
   <!-- Модальное окно глобального мгновенного поиска -->
   <dialog class="modal-overlay wiki-dialog" id="searchModal" closedby="any" aria-labelledby="searchModalTitle">
     <div class="search-modal-box">
-      <h2 id="searchModalTitle" class="visually-hidden">Поиск по энциклопедии</h2>
+      <h1 id="searchModalTitle" class="visually-hidden">Поиск по энциклопедии</h1>
       <div class="search-input-wrapper">
         <span class="search-box-icon">🔍</span>
         <input type="text" id="globalSearchInput" placeholder="Поиск персонажей, псевдонимов, цитат, серий..." autocomplete="off" autofocus aria-label="Поиск по энциклопедии" role="combobox" aria-autocomplete="list" aria-controls="searchResultsList" aria-expanded="false">
@@ -452,6 +473,16 @@ function getAllRouteSpecs(data) {
   ];
 
   (data.characters || []).forEach(c => {
+    const imgRel = c.isImage && c.avatar ? c.avatar : undefined;
+    const personEntity = {
+      '@type': 'Person',
+      name: c.name,
+      description: c.overview || `${c.name} — персонаж энциклопедии «Во Все Хуёвые».`,
+      url: `${SITE_ORIGIN}/character/${c.id}/`
+    };
+    if (c.alias) personEntity.alternateName = c.alias;
+    if (imgRel) personEntity.image = `${SITE_ORIGIN}/${imgRel}`;
+
     specs.push({
       outRelPath: `character/${c.id}/index.html`,
       route: `character/${c.id}`,
@@ -460,9 +491,10 @@ function getAllRouteSpecs(data) {
       title: `${c.name} — «Во Все Хуёвые» Wiki`,
       description: c.overview || `${c.name} — персонаж энциклопедии «Во Все Хуёвые».`,
       canonicalUrl: `${SITE_ORIGIN}/character/${c.id}/`,
-      ogImage: c.isImage && c.avatar ? `${SITE_ORIGIN}/${c.avatar}` : undefined,
+      ogImageRel: imgRel,
       ogType: 'article',
       schemaType: 'ProfilePage',
+      mainEntity: personEntity,
       priority: '0.8',
       changefreq: 'monthly',
       breadcrumbLabel: c.name
